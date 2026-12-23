@@ -177,3 +177,63 @@ test_that("custom_hovertext works", {
 test_that("hclust_method=NA works", {
   expect_error(heatmaply(mtcars, hclust_method = NA), NA)
 })
+
+test_that("row_dend_left = TRUE shows row labels on the right", {
+  get_heatmap_yaxis <- function(h) {
+    built <- plotly::plotly_build(h)
+    yaxes <- grep("^yaxis", names(built$x$layout), value = TRUE)
+    bottom <- which.min(
+      vapply(yaxes, function(y) built$x$layout[[y]]$domain[1], numeric(1))
+    )
+    built$x$layout[[yaxes[bottom]]]
+  }
+
+  for (pm in c("ggplot", "plotly")) {
+    h_both <- heatmaply(
+      mtcars,
+      row_dend_left = TRUE,
+      showticklabels = c(TRUE, TRUE),
+      plot_method = pm
+    )
+    y_both <- get_heatmap_yaxis(h_both)
+    expect_equal(y_both$side, "right")
+    expect_equal(y_both$anchor, "x2")
+    expect_true(y_both$showticklabels)
+    expect_gt(y_both$tickfont$size, 0)
+    expect_setequal(y_both$ticktext, rownames(mtcars))
+
+    h_none <- heatmaply(
+      mtcars,
+      dendrogram = "none",
+      row_dend_left = TRUE,
+      plot_method = pm
+    )
+    y_none <- get_heatmap_yaxis(h_none)
+    expect_equal(y_none$side, "right")
+    expect_equal(y_none$anchor, "x")
+    expect_true(y_none$showticklabels)
+    expect_setequal(y_none$ticktext, rownames(mtcars))
+
+    h_rsc <- heatmaply(
+      mtcars,
+      dendrogram = "none",
+      row_side_colors = mtcars[, 1:2],
+      row_dend_left = TRUE,
+      plot_method = pm
+    )
+    y_rsc <- get_heatmap_yaxis(h_rsc)
+    expect_equal(y_rsc$side, "right")
+    expect_equal(y_rsc$anchor, "x2")
+    expect_true(y_rsc$showticklabels)
+    expect_setequal(y_rsc$ticktext, rownames(mtcars))
+
+    h_hide <- heatmaply(
+      mtcars,
+      row_dend_left = TRUE,
+      showticklabels = c(TRUE, FALSE),
+      plot_method = pm
+    )
+    y_hide <- get_heatmap_yaxis(h_hide)
+    expect_false(y_hide$showticklabels)
+  }
+})

@@ -1402,25 +1402,34 @@ heatmap_subplot_from_ggplotly <- function(p, px, py, pr, pc,
     )
   )
 
-  if (plot_method == "plotly") {
-    if (row_dend_left) {
-      num_rows <- sum(!ind_null_row)
-      str <- ifelse(num_rows > 1, num_rows, "")
-      l <- list(
-        anchor = paste0("x", str),
-        side = "right",
-        showticklabels = showticklabels[[2]]
-      )
-      num_cols <- sum(!ind_null_col)
-      if (num_cols == 1) {
-        lay <- function(p) layout(p, yaxis = l)
-      } else if (num_cols == 2) {
-        lay <- function(p) layout(p, yaxis2 = l)
-      } else if (num_cols == 3) {
-        lay <- function(p) layout(p, yaxis3 = l)
+  if (row_dend_left) {
+    num_rows <- sum(!ind_null_row)
+    str <- ifelse(num_rows > 1, num_rows, "")
+    anchor <- paste0("x", str)
+
+    build_right_yaxis <- function(sub_obj, show_labels) {
+      yax <- suppressMessages(
+        suppressWarnings(plotly::plotly_build(sub_obj))
+      )$x$layout$yaxis
+      yax$domain <- NULL
+      if (!titleY) {
+        yax$title <- NULL
       }
-      s <- lay(s)
+      yax$anchor <- anchor
+      yax$side <- "right"
+      yax$showticklabels <- show_labels
+      yax
     }
+
+    num_cols <- sum(!ind_null_col)
+    yaxis_name <- paste0("yaxis", ifelse(num_cols > 1, num_cols, ""))
+    layout_args <- list(s)
+    layout_args[[yaxis_name]] <- build_right_yaxis(p, showticklabels[[2]])
+    if (!is.null(pc)) {
+      pc_yaxis_name <- paste0("yaxis", ifelse(is.null(py), "", "2"))
+      layout_args[[pc_yaxis_name]] <- build_right_yaxis(pc, TRUE)
+    }
+    s <- do.call(layout, layout_args)
   }
 
 
